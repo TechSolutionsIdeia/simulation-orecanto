@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulação do Fluxo n8n</title>
+<meta name="claude:search" content="Simulação animada, em uma tela de celular no estilo WhatsApp, da conversa real gerada pelo fluxo n8n do bot de reservas de um hotel: menu numerado, datas, hóspedes, lista de quartos, pagamento do sinal por Pix copia e cola e confirmação da reserva. Mostra digitando, ticks azuis e tema claro e escuro.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: demo de produto, limpa, como um print real do app
+   IDEA: o próprio celular com a conversa rolando ao vivo
+   PICTURE: o aparelho com a tela do WhatsApp, centralizado e grande
+   COLOUR and TYPE: verdes do WhatsApp, papel de parede bege / noite; Inter
+   LAYOUT: título curto e controles ao lado do celular; no celular, só o aparelho */
+:root{color-scheme:light dark;
+--page:light-dark(#e9edef,#0a1014);--ink:light-dark(#111b21,#e9edef);--muted:light-dark(#667781,#8696a0);
+--head:light-dark(#008069,#202c33);--headInk:light-dark(#fff,#e9edef);--wall:light-dark(#efeae2,#0b141a);
+--in:light-dark(#fff,#202c33);--out:light-dark(#d9fdd3,#005c4b);--btn:light-dark(#027eb5,#53bdeb);
+--bar:light-dark(#f0f2f5,#1f2c34);--field:light-dark(#fff,#2a3942);--green:#00a884;--tick:#53bdeb;--line:light-dark(#e9edef,#2a3942)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{min-height:100vh;display:grid;place-items:center;padding:20px 16px}
+.side h1{font-size:clamp(30px,4vw,44px);line-height:1.08;margin:0 0 14px;text-wrap:balance;font-weight:700}
+.side p{color:var(--muted);margin:0 0 22px;max-width:42ch}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px}
+.ctrl button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer}
+.ctrl button.pri{background:var(--green);border-color:var(--green);color:#fff}
+.ctrl button:focus-visible{outline:3px solid var(--tick);outline-offset:2px}
+.steps{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:6px;font-size:14px;color:var(--muted)}
+.steps li{display:flex;gap:10px;align-items:center}
+.steps li::before{content:"";width:10px;height:10px;border-radius:50%;border:2px solid var(--muted);flex:none}
+.steps li.on{color:var(--ink);font-weight:600}.steps li.on::before{background:var(--green);border-color:var(--green)}
+.note{font-size:13px;color:var(--muted);margin-top:22px}
+.phone{width:min(390px,100%);height:min(800px,calc(100vh - 40px));min-height:620px;border-radius:46px;background:#111;padding:11px;box-shadow:0 30px 60px -20px rgba(0,0,0,.45),inset 0 0 0 2px #333}
+.screen{position:relative;height:100%;border-radius:36px;overflow:hidden;display:flex;flex-direction:column;background:var(--wall)}
+@media(max-width:600px){.wrap{padding:0}.phone{border-radius:0;padding:0;width:100%;height:100svh;box-shadow:none;background:none}.screen{border-radius:0}}
+</style>
+<div class="wrap">
+<div class="phone"><div class="screen" id="screen">
+<style>
+.sb{height:34px;flex:none;background:var(--head);color:var(--headInk);display:flex;justify-content:space-between;align-items:center;padding:6px 26px 0;font-size:14px;font-weight:600}
+.sb span:last-child{display:flex;gap:5px;align-items:center}
+.hd{flex:none;background:var(--head);color:var(--headInk);display:flex;align-items:center;gap:8px;padding:6px 8px 10px 4px}
+.hd svg{width:24px;height:24px;fill:currentColor;flex:none}
+.av{width:40px;height:40px;border-radius:50%;flex:none;background:linear-gradient(140deg,#1f6f5c,#0f3d33);display:grid;place-items:center;font:700 15px Inter;color:#f5e6c4;letter-spacing:.5px}
+.who{flex:1;line-height:1.2}.who b{display:flex;gap:4px;align-items:center;font-size:16px;font-weight:600}.who small{font-size:13px;opacity:.85}
+.ver{width:15px!important;height:15px!important;fill:#25d366!important}
+.ico{display:flex;gap:18px;padding-right:8px}
+.chat{flex:1;overflow-y:auto;padding:10px 12px 14px;scroll-behavior:smooth;
+background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke='%23888' stroke-opacity='.10' stroke-width='1.4'%3E%3Ccircle cx='20' cy='22' r='7'/%3E%3Cpath d='M70 14l6 10h-12z'/%3E%3Cpath d='M98 60c6-8 14 0 6 8l-6 6-6-6c-8-8 0-16 6-8z'/%3E%3Crect x='14' y='76' width='16' height='12' rx='3'/%3E%3Cpath d='M58 92q8-10 16 0t16 0'/%3E%3Cpath d='M44 48l4 4 8-8'/%3E%3C/svg%3E")}
+.chat::-webkit-scrollbar{width:0}
+.day{display:table;margin:4px auto 12px;background:var(--in);color:var(--muted);font-size:12.5px;padding:5px 12px;border-radius:8px;box-shadow:0 1px .5px rgba(11,20,26,.13)}
+.e2e{margin:0 auto 14px;max-width:88%;text-align:center;background:light-dark(#ffeecd,#182229);color:light-dark(#54656f,#ffd279);font-size:12.5px;padding:6px 10px;border-radius:8px}
+.row{display:flex;margin-top:2px;animation:pop .22s ease-out}
+.row.me{justify-content:flex-end}.row.gap{margin-top:10px}
+@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.98)}}
+.msg{position:relative;max-width:82%;background:var(--in);border-radius:8px;padding:6px 8px 8px 9px;font-size:14.6px;line-height:1.36;box-shadow:0 1px .5px rgba(11,20,26,.13);overflow-wrap:anywhere}
+.me .msg{background:var(--out)}
+.gap .msg{border-top-left-radius:0}.me.gap .msg{border-top-left-radius:8px;border-top-right-radius:0}
+.gap .msg::before{content:"";position:absolute;top:0;left:-7px;border:8px solid transparent;border-top-color:var(--in);border-right-color:var(--in);border-width:0 8px 10px 0;border-color:transparent var(--in) transparent transparent}
+.me.gap .msg::before{left:auto;right:-7px;border-width:0 0 10px 8px;border-color:transparent transparent transparent var(--out)}
+.meta{float:right;margin:6px 0 -4px 10px;font-size:11px;color:var(--muted);display:inline-flex;gap:3px;align-items:center;white-space:nowrap}
+.meta svg{width:16px;height:11px}
+.tk{fill:var(--muted);transition:fill .3s}.tk.read{fill:var(--tick)}
+.msg b{font-weight:600}
+.msg .q{display:block;background:light-dark(rgba(0,0,0,.05),rgba(0,0,0,.18));border-left:4px solid #06cf9c;border-radius:6px;padding:5px 8px;margin:-2px -4px 6px -5px;font-size:13px;color:var(--muted)}
+.msg .q b{display:block;color:#06cf9c;font-size:12.5px}
+.btns{max-width:82%;width:82%;margin-top:2px}
+.btns .msg{max-width:100%;width:100%}
+.btns .bt{display:flex;justify-content:center;align-items:center;gap:6px;background:var(--in);color:var(--btn);font-size:14.5px;font-weight:500;padding:10px;border-radius:8px;margin-top:2px;box-shadow:0 1px .5px rgba(11,20,26,.13);transition:background .2s}
+.bt svg{width:16px;height:16px;fill:currentColor}
+.bt.hit{background:light-dark(#e6f3f9,#2a3942)}
+.foot{font-size:12.5px;color:var(--muted);margin-top:4px}
+.typing{display:inline-flex;gap:4px;padding:12px 14px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:dot 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes dot{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+.img{margin:-3px -5px 6px -6px;border-radius:6px;overflow:hidden;display:block}
+.img svg{display:block;width:100%;height:auto}
+.pix{font:12.5px/1.4 ui-monospace,Menlo,monospace;background:light-dark(#f0f2f5,#111b21);border-radius:6px;padding:8px;margin:6px 0 2px;word-break:break-all;color:var(--ink)}
+.doc{display:flex;gap:10px;align-items:center;background:light-dark(rgba(0,0,0,.05),rgba(0,0,0,.2));border-radius:6px;padding:10px;margin:-2px -4px 4px -5px;min-width:220px}
+.doc .pdf{width:30px;height:36px;border-radius:3px;background:#e2463d;color:#fff;font:700 9px Inter;display:grid;place-items:end center;padding-bottom:4px;flex:none}
+.doc small{display:block;color:var(--muted);font-size:12px}
+.map{margin:-3px -5px 6px -6px;border-radius:6px;overflow:hidden;display:block}
+.map svg{display:block;width:100%;height:auto}
+.in{flex:none;display:flex;align-items:flex-end;gap:6px;padding:6px 6px 10px;background:transparent}
+.field{flex:1;display:flex;align-items:center;gap:10px;background:var(--field);border-radius:24px;min-height:46px;padding:0 14px;color:var(--muted);box-shadow:0 1px .5px rgba(11,20,26,.13)}
+.field svg{width:24px;height:24px;fill:var(--muted);flex:none}
+.field span{flex:1;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.field span.t{color:var(--ink)}
+.mic{width:46px;height:46px;border-radius:50%;background:var(--green);display:grid;place-items:center;flex:none;transition:transform .15s}
+.mic svg{width:24px;height:24px;fill:#fff}
+.mic.press{transform:scale(.88)}
+.sheet{position:absolute;inset:0;background:rgba(11,20,26,.45);display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .25s}
+.sheet.open{opacity:1}
+.panel{width:100%;background:var(--in);border-radius:18px 18px 0 0;padding:10px 0 16px;transform:translateY(100%);transition:transform .3s ease-out}
+.sheet.open .panel{transform:none}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 10px}
+.ptitle{text-align:center;font-weight:600;font-size:16px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.sec{font-size:13px;color:var(--green);font-weight:600;padding:12px 20px 4px}
+.opt{display:flex;gap:12px;align-items:center;padding:10px 20px;transition:background .2s}
+.opt.hit{background:light-dark(#f0f2f5,#2a3942)}
+.opt div{flex:1}.opt small{display:block;color:var(--muted);font-size:13px}
+.rad{width:20px;height:20px;border-radius:50%;border:2px solid var(--muted);flex:none;position:relative}
+.rad.on{border-color:var(--green)}.rad.on::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--green)}
+.send{display:flex;justify-content:flex-end;padding:10px 20px 0}
+.send i{width:50px;height:50px;border-radius:50%;background:var(--green);display:grid;place-items:center}
+.send svg{width:22px;height:22px;fill:#fff}
+</style>
+<div class="sb"><span id="clock">14:02</span><span><svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg><svg width="25" height="12" viewBox="0 0 25 12" fill="none" stroke="currentColor"><rect x=".5" y=".5" width="21" height="11" rx="3"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.5" fill="currentColor" stroke="none"/><path d="M23.5 4v4" stroke-width="1.5"/></svg></span></div>
+<div class="hd">
+<svg viewBox="0 0 24 24"><path d="M12 4l1.4 1.4L7.8 11H20v2H7.8l5.6 5.6L12 20l-8-8z"/></svg>
+<div class="av">OR</div>
+<div class="who"><b>Hotel Pousada O Recanto <svg class="ver" viewBox="0 0 24 24"><path d="M12 1l2.6 2.2 3.4-.4.9 3.3 3 1.7-1.2 3.2 1.2 3.2-3 1.7-.9 3.3-3.4-.4L12 23l-2.6-2.2-3.4.4-.9-3.3-3-1.7L3.3 13 2.1 9.8l3-1.7.9-3.3 3.4.4z"/><path d="M10.6 15.6l-3.2-3.2 1.4-1.4 1.8 1.8 4.6-4.6 1.4 1.4z" fill="#fff"/></svg></b><small id="status">online</small></div>
+<div class="ico">
+<svg viewBox="0 0 24 24"><path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11z"/></svg>
+<svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.6 3.6a1 1 0 0 1-.25 1z"/></svg>
+<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+</div>
+</div>
+<div class="chat" id="chat"></div>
+<div class="in">
+<div class="field">
+<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18.2a8.2 8.2 0 1 1 0-16.4 8.2 8.2 0 0 1 0 16.4zM8.5 11a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm7 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM12 17.5c2.3 0 4.3-1.5 5-3.5H7c.7 2 2.7 3.5 5 3.5z"/></svg>
+<span id="typed">Mensagem</span>
+<svg viewBox="0 0 24 24"><path d="M16.5 6.5v10.6a4.5 4.5 0 0 1-9 0V5.5a3 3 0 0 1 6 0v10.5a1.5 1.5 0 0 1-3 0V6.5H9v9.5a3 3 0 0 0 6 0V5.5a4.5 4.5 0 0 0-9 0v11.6a6 6 0 0 0 12 0V6.5z"/></svg>
+<svg viewBox="0 0 24 24"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2L7.2 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.2L15 2zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg>
+</div>
+<div class="mic" id="mic"><svg viewBox="0 0 24 24" id="micIco"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5.3-3a5.3 5.3 0 0 1-10.6 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9z"/></svg></div>
+</div>
+<div class="sheet" id="sheet"><div class="panel">
+<div class="grab"></div><div class="ptitle">Quartos disponíveis</div>
+<div class="sec">20 a 23 de dezembro · 2 adultos</div>
+<div id="opts"></div>
+<div class="send"><i><svg viewBox="0 0 24 24"><path d="M3.4 20.4L21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg></i></div>
+</div></div>
+</div></div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const chat=$('chat'),status=$('status'),typed=$('typed'),mic=$('mic'),micIco=$('micIco'),sheet=$('sheet'),opts=$('opts');
+const MIC='<path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5.3-3a5.3 5.3 0 0 1-10.6 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9z"/>';
+const SEND='<path d="M3.4 20.4L21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/>';
+const TICK='<svg viewBox="0 0 16 11"><path class="tk" d="M11.1.7L5.4 7.8 3 5.6l-.9 1 3.4 3.1 6.6-8.2zM15 .7L9.3 7.8l-.9-.8-.9 1 1.9 1.7 6.6-8.2z"/></svg>';
+const REPLY='<svg viewBox="0 0 24 24"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>';
+const LIST='<svg viewBox="0 0 24 24"><path d="M3 5h2v2H3zm4 0h14v2H7zM3 11h2v2H3zm4 0h14v2H7zm-4 6h2v2H3zm4 0h14v2H7z"/></svg>';
+const rooms=[
+ {id:'std',t:'Standard Casal',d:'Cama de casal, 22 m² · R$ 289/noite'},
+ {id:'lux',t:'Luxo Vista Jardim',d:'Queen + varanda, 30 m² · R$ 389/noite'},
+ {id:'suite',t:'Suíte Master',d:'King + hidromassagem, 45 m² · R$ 549/noite'}];
+const ROOM=`<svg viewBox="0 0 300 170"><rect width="300" height="170" fill="#e8dccb"/><rect y="118" width="300" height="52" fill="#b98b5e"/><rect x="180" y="18" width="96" height="78" rx="3" fill="#fff"/><rect x="185" y="23" width="86" height="68" fill="#9fd3c7"/><path d="M185 91v-26c14-10 22-6 32-14s22-8 30 0 16 4 24 0v40z" fill="#4f9a6b"/><path d="M185 91v-14c16-6 30 2 46-4s28 0 40-2v20z" fill="#3c7f57"/><circle cx="252" cy="38" r="8" fill="#ffe9a8"/><rect x="226" y="18" width="4" height="78" fill="#fff"/><rect x="20" y="60" width="16" height="58" fill="#8a5a3a"/><rect x="30" y="84" width="150" height="34" rx="6" fill="#fff"/><rect x="30" y="98" width="150" height="20" rx="4" fill="#d8c3a5"/><rect x="40" y="76" width="40" height="16" rx="7" fill="#f6efe4"/><rect x="86" y="76" width="40" height="16" rx="7" fill="#f6efe4"/><rect x="24" y="118" width="162" height="10" fill="#6e4a31"/><rect x="196" y="100" width="26" height="22" rx="2" fill="#6e4a31"/><rect x="203" y="86" width="12" height="14" rx="2" fill="#f1c27d"/><path d="M0 118h300" stroke="#a3784f" stroke-width="2"/></svg>`;
+const MAP=`<svg viewBox="0 0 300 140"><rect width="300" height="140" fill="#e5eadf"/><rect x="0" y="0" width="120" height="60" fill="#cfe3c4"/><rect x="200" y="86" width="100" height="54" fill="#bcd7ee"/><g stroke="#fff" stroke-width="9"><path d="M0 72h300M150 0v140M60 140L250 0"/></g><g stroke="#fff" stroke-width="4"><path d="M0 110h300M0 30h300M90 0v140M220 0v140"/></g><path d="M0 72h300" stroke="#f7d27a" stroke-width="6"/><path d="M150 38c-12 0-20 9-20 19 0 15 20 33 20 33s20-18 20-33c0-10-8-19-20-19z" fill="#e2463d"/><circle cx="150" cy="57" r="7" fill="#fff"/></svg>`;
+
+let speed=1,paused=false,run=0,clockMin=2;
+const tick=()=>new Promise(r=>setTimeout(r,40));
+async function wait(ms,tok){let e=0;while(e<ms){await tick();if(tok!==run)throw 0;if(!paused)e+=40*speed}}
+const now=()=>`14:${String(clockMin).padStart(2,'0')}`;
+let lastFrom=null;
+function add(from,html,extraCls=''){
+ const r=document.createElement('div');r.className=`row ${from}${lastFrom!==from?' gap':''} ${extraCls}`;
+ r.innerHTML=html;chat.appendChild(r);lastFrom=from;chat.scrollTop=chat.scrollHeight;return r}
+const meta=me=>`<span class="meta">${now()}${me?TICK:''}</span>`;
+function bubble(from,body){return add(from,`<div class="msg">${body}${meta(from==='me')}</div>`)}
+function readAll(){chat.querySelectorAll('.tk').forEach(t=>t.classList.add('read'))}
+function step(i){}
+
+async function botSay(tok,html,{buttons,list,think=1100}={}){
+ status.textContent='digitando…';
+ const t=add('bot','<div class="msg typing"><i></i><i></i><i></i></div>');
+ await wait(think,tok);t.remove();lastFrom=chat.lastElementChild?.classList.contains('bot')?'bot':'me';
+ status.textContent='online';
+ if(buttons){return add('bot',`<div class="btns"><div class="msg">${html}${meta()}</div>${buttons.map(b=>`<div class="bt">${REPLY}${b}</div>`).join('')}</div>`)}
+ if(list){return add('bot',`<div class="btns"><div class="msg">${html}${meta()}</div><div class="bt">${LIST}${list}</div></div>`)}
+ return bubble('bot',html)}
+async function meType(tok,text){
+ typed.className='t';typed.textContent='';micIco.innerHTML=SEND;
+ for(const ch of text){typed.textContent+=ch;await wait(45,tok)}
+ await wait(250,tok);mic.classList.add('press');await wait(140,tok);mic.classList.remove('press');
+ typed.className='';typed.textContent='Mensagem';micIco.innerHTML=MIC;clockMin++;
+ bubble('me',text);await wait(700,tok);readAll()}
+async function tap(tok,row,label,quote){
+ const b=[...row.querySelectorAll('.bt')].find(x=>x.textContent.trim()===label);
+ await wait(900,tok);b.classList.add('hit');await wait(350,tok);b.classList.remove('hit');
+ return b}
+async function meReply(tok,quote,text){clockMin++;bubble('me',`<span class="q"><b>Hotel Pousada O Recanto</b>${quote}</span>${text}`);await wait(700,tok);readAll()}
+
+const SCRIPT=[{"me":"Olá! Boa tarde, gostaria de fazer uma reserva","media":null,"bot":["Olá! 👋 Seja bem-vindo(a) ao *Hotel Pousada O Recanto*.\nEu sou a *Lia*, assistente virtual do hotel. Como posso te ajudar hoje?\n\n*1* - Fazer uma reserva\n*2* - Ver tarifas\n*3* - Falar com atendente"]},{"me":"1","media":null,"bot":["Ótimo! Vamos lá 😊\nQual a *data de check-in*?\nEx.: 20/12"]},{"me":"20/12","media":null,"bot":["E a *data de check-out*?"]},{"me":"23/12","media":null,"bot":["Perfeito: *3 diárias*, de dom. 20/12 a qua. 23/12.\nQuantas pessoas vão se hospedar?\n\n*1* - 1 adulto\n*2* - 2 adultos\n*3* - Família com crianças"]},{"me":"2","media":null,"bot":["Boa notícia: temos *3 opções disponíveis* para essas datas. Todas incluem café da manhã, Wi-Fi e estacionamento.\n\n*1* - *Standard Casal*\nCama de casal, 22 m² · R$ 289,00/noite\n\n*2* - *Luxo Vista Jardim*\nQueen + varanda, 30 m² · R$ 389,00/noite\n\n*3* - *Suíte Master*\nKing + hidromassagem, 45 m² · R$ 549,00/noite\n\nResponda com o número do quarto."]},{"me":"2","media":null,"bot":["*Luxo Vista Jardim*\n🛏️ Cama queen · varanda com vista para o jardim\n☕ Café da manhã incluso\n\n3 diárias × R$ 389,00\n*Total: R$ 1.167,00*\n\n*1* - Confirmar quarto\n*2* - Ver outro quarto"]},{"me":"1","media":null,"bot":["Show! Agora preciso de alguns dados.\nQual o *nome completo* do hóspede responsável?"]},{"me":"Mariana Souza Andrade","media":null,"bot":["Obrigada, Mariana! Qual o seu *e-mail* para enviarmos o voucher?"]},{"me":"mariana.andrade@email.com","media":null,"bot":["Tudo certo! Para garantir a reserva, pedimos um *sinal de 30%* (R$ 350,10). O restante é pago no check-in.\nComo prefere pagar o sinal?\n\n*1* - Pix\n*2* - Cartão de crédito\n*3* - Falar com atendente"]},{"me":"1","media":null,"bot":["Aqui está o *Pix copia e cola* no valor de *R$ 350,10*:","00020126580014br.gov.bcb.pix01367d9f3c2a-5b14-4e8a-9c61-2f0b8e4a7d355204000053039865406350.105802BR5917POUSADA O RECANTO6010SUA CIDADE62110507OR308186304DE2A","Após pagar, envie o comprovante por aqui."]},{"me":"","media":"application/pdf","bot":["Pagamento recebido! ✅\n\n*Reserva confirmada*\nCódigo: *OR-30818*\nHóspede: Mariana Souza Andrade\nQuarto: Luxo Vista Jardim · 2 adultos\nCheck-in: 20/12, a partir das 14h\nCheck-out: 23/12, até 12h\nSinal pago: R$ 350,10\nSaldo no check-in: R$ 816,90\n\nO voucher foi enviado para o seu e-mail.","📍 *Hotel Pousada O Recanto*\nEndereço da pousada\nhttps://maps.google.com/?q=Hotel+Pousada+O+Recanto"]},{"me":"Perfeito, muito obrigada! 🥰","media":null,"bot":["Nós que agradecemos, Mariana! Estamos te esperando 🌿\nPrecisa de mais alguma coisa?\n\n*1* - Não, obrigada\n*2* - Pedir transfer"]},{"me":"1","media":null,"bot":["Até breve! Se precisar, é só chamar por aqui. 💚"]}];
+const fmt=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\*([^*\n]+)\*/g,'<b>$1</b>').replace(/(https?:\/\/\S+)/g,'<span style="color:var(--btn)">$1</span>').replace(/\n/g,'<br>');
+async function play(){
+ const tok=++run;chat.innerHTML='<div class="day">HOJE</div><div class="e2e">As mensagens são protegidas com a criptografia de ponta a ponta. Esta empresa usa um serviço seguro para gerenciar a conversa.</div>';
+ lastFrom=null;clockMin=2;status.textContent='online';
+ typed.className='';typed.textContent='Mensagem';micIco.innerHTML=MIC;
+ try{
+ await wait(700,tok);
+ for(const turn of SCRIPT){
+  if(turn.media){await wait(1400,tok);clockMin++;
+   bubble('me','<div class="doc"><span class="pdf">PDF</span><div><b>comprovante-pix.pdf</b><small>1 página · 84 kB · PDF</small></div></div>');
+   await wait(700,tok);readAll();}
+  else await meType(tok,turn.me);
+  for(const [i,b] of turn.bot.entries()){
+   const isPix=/^000201/.test(b);
+   await botSay(tok,isPix?'<span style="font-family:ui-monospace,Menlo,monospace;font-size:13px">'+b+'</span>':fmt(b),{think:i?1500:Math.min(2200,700+b.length*4)});
+  }
+  await wait(900,tok);
+ }
+ await wait(4000,tok);play();
+ }catch(e){}
+}
+play();
+}
+</script>
+</body>
+</html>
